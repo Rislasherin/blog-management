@@ -6,7 +6,7 @@ import { authService, useAuth } from "@/features/auth";
 import { ApiError } from "@/lib/api/api-client";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");

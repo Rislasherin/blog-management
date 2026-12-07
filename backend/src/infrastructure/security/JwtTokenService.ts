@@ -7,7 +7,7 @@ import { env } from "../config/env.js";
 export class JwtTokenService implements ITokenService {
   generateAccessToken(payload: AuthTokenPayload): string {
     const secret = process.env.JWT_SECRET || env.JWT_SECRET;
-    const expiresIn = parseInt(
+    const expiresIn = Number.parseInt(
       process.env.JWT_EXPIRES_IN || env.JWT_EXPIRES_IN || "3600",
       10
     );

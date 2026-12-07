@@ -164,7 +164,6 @@ function VerifyOtpContent() {
             inputMode="numeric"
             pattern="[0-9]*"
             maxLength={6}
-            autoFocus
             required
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}

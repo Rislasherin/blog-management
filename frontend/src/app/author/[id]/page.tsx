@@ -14,7 +14,7 @@ export default async function AuthorPage(props: PageProps) {
 
   const authorId = params.id;
   const pageParam = searchParams?.page;
-  const page = typeof pageParam === "string" ? parseInt(pageParam, 10) : 1;
+  const page = typeof pageParam === "string" ? Number.parseInt(pageParam, 10) : 1;
   const limit = 10;
 
   let posts: Post[] = [];

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { IUserRepository } from "../../../../domain/repositories/IUserRepository.js";
 import { HttpStatus } from "../../../../domain/enums/HttpStatus.enum.js";
 import { AppError } from "../../../../domain/errors/AppError.js";
@@ -6,15 +7,29 @@ import type { IPasswordHasher } from "../../../interfaces/IPasswordHasher.js";
 import type { LoginDTO } from "../../../dtos/auth.dto.js";
 import type { ILoginUseCase, LoginResponseDTO } from "../interfaces/ILoginUseCase.js";
 
-// Static valid bcrypt hash (cost 12) used to equalize timing when user is not found
-const DUMMY_HASH = "$2a$12$e80yqZ6V6XwE40gW3VlM2O6yA6E7e0h.GkJb6l1N2Q4p5S6u7V8w9";
+const DUMMY_HASH_ROUNDS = 12;
 
 export class LoginUseCase implements ILoginUseCase {
+  private dummyHashPromise: Promise<string> | null = null;
+
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly tokenService: ITokenService,
     private readonly passwordHasher: IPasswordHasher
   ) {}
+
+  private getDummyHash(): Promise<string> {
+    if (!this.dummyHashPromise) {
+      const dummySecret = randomBytes(32).toString("hex");
+      this.dummyHashPromise = Promise.resolve(
+        this.passwordHasher.hash(dummySecret, DUMMY_HASH_ROUNDS)
+      ).catch((error: unknown) => {
+        this.dummyHashPromise = null;
+        throw error;
+      });
+    }
+    return this.dummyHashPromise;
+  }
 
   async execute(dto: LoginDTO): Promise<LoginResponseDTO> {
     const email = (dto.email || "").toLowerCase().trim();
@@ -27,7 +42,8 @@ export class LoginUseCase implements ILoginUseCase {
     const user = await this.userRepository.findByEmail(email);
     if (!user || !user.password) {
       // Execute dummy compare to prevent timing-based user enumeration
-      await this.passwordHasher.compare(password, DUMMY_HASH);
+      const dummyHash = await this.getDummyHash();
+      await this.passwordHasher.compare(password, dummyHash);
       throw new AppError(HttpStatus.UNAUTHORIZED, "Invalid credentials");
     }
 

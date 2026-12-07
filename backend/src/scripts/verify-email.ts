@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { env } from "../infrastructure/config/env.js";
 import { Email59EmailService as EmailService } from "../infrastructure/email/Email59EmailService.js";
 
@@ -49,7 +50,7 @@ async function runDiagnostic() {
   if (testRecipient) {
     console.log(`3. Sending live test OTP email to: ${testRecipient}...`);
     try {
-      const testCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const testCode = randomInt(100000, 1000000).toString();
       await emailService.sendOtp(testRecipient, testCode);
       console.log(`✅ Test OTP email dispatched successfully to ${testRecipient}!`);
       console.log(`Sent from: ${sender}`);

@@ -10,7 +10,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 
 type RegisterStep = "FORM" | "OTP" | "SUCCESS";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const NAME_REGEX = /^[a-zA-Z\s'-]+$/;
 
 export default function RegisterPage() {

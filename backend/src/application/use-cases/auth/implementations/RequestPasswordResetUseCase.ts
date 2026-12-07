@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import type { IUserRepository } from "../../../../domain/repositories/IUserRepository.js";
 import type { IOtpRepository } from "../../../../domain/repositories/IOtpRepository.js";
 import { OtpPurpose } from "../../../../domain/enums/OtpPurpose.enum.js";
@@ -23,7 +24,7 @@ export class RequestPasswordResetUseCase implements IRequestPasswordResetUseCase
       throw new AppError(HttpStatus.NOT_FOUND, "No account found with this email");
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = randomInt(100000, 1000000).toString();
     const codeHash = await this.passwordHasher.hash(code, 12);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 

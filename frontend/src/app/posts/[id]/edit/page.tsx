@@ -35,7 +35,10 @@ export default function EditPostPage(props: PageProps) {
         setLoading(false);
       }
     }
-    fetchPost();
+    fetchPost().catch(() => {
+      setError("We couldn't load this post for editing. Please try again.");
+      setLoading(false);
+    });
   }, [params.id]);
 
   const forbidden = !loading && post !== null && user !== null && post.authorId !== user.id;

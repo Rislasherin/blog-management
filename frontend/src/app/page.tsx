@@ -11,7 +11,7 @@ type PageProps = {
 export default async function Home(props: PageProps) {
   const searchParams = await props.searchParams;
   const pageParam = searchParams?.page;
-  const page = typeof pageParam === "string" ? parseInt(pageParam, 10) : 1;
+  const page = typeof pageParam === "string" ? Number.parseInt(pageParam, 10) : 1;
   const limit = 10;
 
   let posts: Post[] = [];

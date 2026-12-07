@@ -175,6 +175,99 @@ describe("Auth Use Cases (Clean Architecture Unit Tests)", () => {
       expect(result.accessToken).toBe("jwt-token-xyz");
       expect(result.user.id).toBe("u-123");
     });
+
+    it("should reject invalid password with generic 401 Invalid credentials", async () => {
+      const hashedPassword = await bcrypt.hash("correct-password", 10);
+
+      vi.mocked(mockUserRepo.findByEmail).mockResolvedValue({
+        id: "u-123",
+        name: "Bob",
+        email: "bob@example.com",
+        password: hashedPassword,
+      } as IUser);
+
+      const useCase = new LoginUseCase(mockUserRepo, mockTokenService, hasher);
+
+      await expect(
+        useCase.execute({ email: "bob@example.com", password: "wrong-password" })
+      ).rejects.toMatchObject({
+        statusCode: 401,
+        message: "Invalid credentials",
+      });
+      expect(mockTokenService.generateAccessToken).not.toHaveBeenCalled();
+    });
+
+    it("should reject unknown email and execute cached cost-12 dummy compare for timing protection", async () => {
+      vi.mocked(mockUserRepo.findByEmail).mockResolvedValue(null);
+      const hashSpy = vi.spyOn(hasher, "hash");
+      const compareSpy = vi.spyOn(hasher, "compare");
+
+      const useCase = new LoginUseCase(mockUserRepo, mockTokenService, hasher);
+
+      await expect(
+        useCase.execute({ email: "missing@example.com", password: "any-password" })
+      ).rejects.toMatchObject({
+        statusCode: 401,
+        message: "Invalid credentials",
+      });
+
+      await expect(
+        useCase.execute({ email: "missing2@example.com", password: "another-password" })
+      ).rejects.toMatchObject({
+        statusCode: 401,
+        message: "Invalid credentials",
+      });
+
+      expect(hashSpy).toHaveBeenCalledTimes(1);
+      expect(hashSpy).toHaveBeenCalledWith(expect.any(String), 12);
+      expect(compareSpy).toHaveBeenCalledTimes(2);
+      const generatedHash = await hashSpy.mock.results[0]!.value;
+      expect(generatedHash).toMatch(/^\$2[aby]\$12\$/);
+      expect(compareSpy).toHaveBeenNthCalledWith(1, "any-password", generatedHash);
+      expect(compareSpy).toHaveBeenNthCalledWith(2, "another-password", generatedHash);
+      expect(mockTokenService.generateAccessToken).not.toHaveBeenCalled();
+    });
+
+    it("should reject user without a stored password and run dummy compare", async () => {
+      vi.mocked(mockUserRepo.findByEmail).mockResolvedValue({
+        id: "u-no-pwd",
+        name: "NoPwd",
+        email: "nopwd@example.com",
+      } as IUser);
+      const compareSpy = vi.spyOn(hasher, "compare");
+
+      const useCase = new LoginUseCase(mockUserRepo, mockTokenService, hasher);
+
+      await expect(
+        useCase.execute({ email: "nopwd@example.com", password: "any-password" })
+      ).rejects.toMatchObject({
+        statusCode: 401,
+        message: "Invalid credentials",
+      });
+
+      expect(compareSpy).toHaveBeenCalledTimes(1);
+      expect(mockTokenService.generateAccessToken).not.toHaveBeenCalled();
+    });
+
+    it("should never authenticate when user is missing even if dummy compare returns true", async () => {
+      vi.mocked(mockUserRepo.findByEmail).mockResolvedValue(null);
+      const customHasher: IPasswordHasher = {
+        hash: vi.fn().mockResolvedValue("mock-generated-hash"),
+        compare: vi.fn().mockResolvedValue(true),
+      };
+
+      const useCase = new LoginUseCase(mockUserRepo, mockTokenService, customHasher);
+
+      await expect(
+        useCase.execute({ email: "ghost@example.com", password: "any-password" })
+      ).rejects.toMatchObject({
+        statusCode: 401,
+        message: "Invalid credentials",
+      });
+
+      expect(customHasher.compare).toHaveBeenCalledTimes(1);
+      expect(mockTokenService.generateAccessToken).not.toHaveBeenCalled();
+    });
   });
 
   describe("RequestPasswordResetUseCase", () => {

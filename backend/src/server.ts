@@ -12,14 +12,20 @@ export const startServer = async () => {
     logger.info(`Server running in [${env.NODE_ENV}] mode on port ${PORT}`);
   });
 
-  const handleShutdown = async (signal: string) => {
+  const handleShutdown = (signal: string): void => {
     logger.info(`Received ${signal}. Starting graceful shutdown...`);
 
-    server.close(async () => {
+    server.close(() => {
       logger.info("HTTP server closed. No longer accepting connections.");
-      await disconnectDB();
-      logger.info("Graceful shutdown completed.");
-      process.exit(0);
+      disconnectDB()
+        .then(() => {
+          logger.info("Graceful shutdown completed.");
+          process.exit(0);
+        })
+        .catch((err: unknown) => {
+          logger.error({ err }, "Error during graceful shutdown");
+          process.exit(1);
+        });
     });
 
     // Forceful exit timeout after 10s if requests fail to drain
@@ -45,6 +51,9 @@ export const startServer = async () => {
 };
 
 // Start server on execution
-startServer();
+startServer().catch((error: unknown) => {
+  logger.fatal({ err: error }, "Failed to start server");
+  process.exit(1);
+});
 
 export default startServer;

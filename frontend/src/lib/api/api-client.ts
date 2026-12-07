@@ -14,7 +14,11 @@ export interface FetchOptions extends RequestInit {
 }
 
 const rawBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:2000/api";
-const API_BASE_URL = rawBaseUrl.replace(/\/+$/, "");
+let normalizedBaseUrl = rawBaseUrl;
+while (normalizedBaseUrl.endsWith("/")) {
+  normalizedBaseUrl = normalizedBaseUrl.slice(0, -1);
+}
+const API_BASE_URL = normalizedBaseUrl;
 
 async function fetchClient<T>(endpoint: string, options: FetchOptions = {}): Promise<T> {
   const { token, headers, ...customConfig } = options;

@@ -36,7 +36,11 @@ export class Email59EmailService implements IEmailService {
   ) {
     this.apiKey = apiKey ?? (env.EMAIL59_KEY || "");
     this.fetchFn = customFetch ?? globalThis.fetch;
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
+    let normalizedBaseUrl = baseUrl;
+    while (normalizedBaseUrl.endsWith("/")) {
+      normalizedBaseUrl = normalizedBaseUrl.slice(0, -1);
+    }
+    this.baseUrl = normalizedBaseUrl;
     this.senderName = this.resolveSenderName();
   }
 
@@ -44,7 +48,7 @@ export class Email59EmailService implements IEmailService {
     const raw = env.EMAIL59_FROM || env.EMAIL_FROM || "blogplatform";
     let name: string = raw.includes("@") ? (raw.split("@")[0] ?? raw) : raw;
     if (name.includes("<")) {
-      const match = name.match(/<([^>]+)>/);
+      const match = name.match(/<([^<>]+)>/);
       name = match?.[1] ?? name.split("<")[1] ?? name;
       if (name.includes("@")) {
         name = name.split("@")[0] ?? name;
